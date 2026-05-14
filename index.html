@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="マイニュース">
+<meta name="theme-color" content="#0a0a0f">
+<title>マイニュース</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #13131a;
+  --bg3: #1c1c26;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0eff5;
+  --text2: #8884a0;
+  --text3: #4e4b62;
+  --accent: #7c6ff7;
+  --accent2: #a89ff9;
+  --accent-glow: rgba(124,111,247,0.18);
+  --green: #3ecf8e;
+  --green-bg: rgba(62,207,142,0.1);
+  --red: #f26b6b;
+  --amber: #f5a623;
+  --safe: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  overflow-x: hidden;
+}
+
+/* ── Header ── */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,10,15,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px 12px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+}
+.header-top { display: flex; align-items: center; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 8px; }
+.logo-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--accent); display: flex; align-items: center;
+  justify-content: center; font-size: 16px;
+}
+.logo-text { font-family: 'Space Mono', monospace; font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+.logo-sub { font-size: 10px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; }
+.notify-status {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--green);
+  background: var(--green-bg); border-radius: 99px;
+  padding: 4px 10px; border: 1px solid rgba(62,207,142,0.2);
+}
+.notify-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 4px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 5px 14px; border-radius: 99px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text2); font-size: 12px; font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* ── Main ── */
+.main { padding: 0 0 calc(80px + var(--safe)); }
+
+/* ── Section ── */
+.section { padding: 24px 20px 0; }
+.section-label {
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 14px; font-family: 'Space Mono', monospace;
+}
+
+/* ── Topic Grid ── */
+.topics-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--bg2);
+  color: var(--text2); font-size: 13px; cursor: pointer;
+  transition: all 0.15s; user-select: none;
+}
+.topic-chip.active {
+  border-color: var(--accent); background: var(--accent-glow); color: var(--accent2);
+}
+.topic-emoji { font-size: 15px; }
+
+/* ── Notify Card ── */
+.notify-card {
+  margin: 24px 20px 0;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 18px; padding: 18px;
+  position: relative; overflow: hidden;
+}
+.notify-card::before {
+  content: ''; position: absolute; top: -30px; right: -30px;
+  width: 100px; height: 100px; border-radius: 50%;
+  background: var(--accent-glow); filter: blur(30px);
+}
+.notify-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.notify-label { font-size: 14px; font-weight: 500; }
+.notify-label small { display: block; font-size: 11px; color: var(--text2); margin-top: 2px; font-weight: 300; }
+
+/* Toggle */
+.toggle { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-track {
+  position: absolute; inset: 0; border-radius: 99px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  cursor: pointer; transition: 0.2s;
+}
+.toggle-thumb {
+  position: absolute; width: 20px; height: 20px; top: 2px; left: 2px;
+  border-radius: 50%; background: var(--text2); transition: 0.2s;
+}
+.toggle input:checked ~ .toggle-track { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked ~ .toggle-thumb { transform: translateX(20px); background: white; }
+
+.time-picker { display: flex; align-items: center; gap: 10px; }
+.time-picker label { font-size: 12px; color: var(--text2); }
+.time-input {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 10px; color: var(--text);
+  font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 700;
+  padding: 8px 12px; color-scheme: dark; width: 110px;
+}
+.save-btn {
+  margin-left: auto; padding: 8px 16px; border-radius: 10px;
+  background: var(--accent); border: none; color: white;
+  font-size: 13px; font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer; transition: all 0.15s; font-weight: 500;
+}
+.save-btn:active { transform: scale(0.96); }
+.saved-msg {
+  margin-top: 10px; font-size: 12px; color: var(--green);
+  display: none; align-items: center; gap: 5px;
+}
+
+/* ── Fetch Button ── */
+.fetch-area { padding: 20px; }
+.fetch-btn {
+  width: 100%; padding: 16px; border-radius: 16px;
+  background: var(--accent); border: none; color: white;
+  font-size: 15px; font-weight: 500; font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.15s; letter-spacing: 0.01em;
+  box-shadow: 0 4px 24px rgba(124,111,247,0.3);
+}
+.fetch-btn:active { transform: scale(0.98); box-shadow: none; }
+.fetch-btn.loading { background: var(--bg3); color: var(--text2); box-shadow: none; cursor: not-allowed; }
+.spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── News Cards ── */
+.news-section { padding: 0 20px; }
+.news-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px; margin-bottom: 10px;
+  transition: border-color 0.15s;
+  animation: slideUp 0.3s ease both;
+}
+.news-card:active { border-color: var(--border2); }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.card-tag {
+  font-size: 10px; padding: 3px 8px; border-radius: 6px; font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.card-time { font-size: 11px; color: var(--text3); font-family: 'Space Mono', monospace; }
+.card-title { font-size: 14px; font-weight: 500; line-height: 1.55; color: var(--text); margin-bottom: 6px; }
+.card-summary { font-size: 12px; line-height: 1.6; color: var(--text2); }
+.card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.card-source { font-size: 11px; color: var(--text3); }
+.card-read { font-size: 11px; color: var(--accent2); }
+
+/* Tag colors */
+.tag-tech { background: rgba(124,111,247,0.15); color: #a89ff9; }
+.tag-biz  { background: rgba(245,166,35,0.15);  color: #f5c96a; }
+.tag-world{ background: rgba(62,207,142,0.15);  color: #5ddba8; }
+.tag-health{background: rgba(242,107,107,0.15); color: #f5938c; }
+.tag-sci  { background: rgba(100,180,255,0.15); color: #80c8ff; }
+.tag-sports{background:rgba(255,150,100,0.15); color: #ffaa77; }
+
+/* ── Bottom Nav ── */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(10,10,15,0.92);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: var(--safe);
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 10px 0 8px; gap: 4px; cursor: pointer;
+  color: var(--text3); font-size: 10px; border: none; background: transparent;
+  font-family: 'Noto Sans JP', sans-serif; transition: color 0.15s;
+}
+.nav-item.active { color: var(--accent2); }
+.nav-icon { font-size: 22px; }
+
+/* ── Empty state ── */
+.empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty p { font-size: 13px; line-height: 1.6; }
+
+/* ── Permission banner ── */
+.perm-banner {
+  margin: 16px 20px 0;
+  background: linear-gradient(135deg, rgba(124,111,247,0.12), rgba(62,207,142,0.08));
+  border: 1px solid rgba(124,111,247,0.25);
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.perm-banner.hidden { display: none; }
+.perm-icon { font-size: 22px; flex-shrink: 0; }
+.perm-text { flex: 1; font-size: 12px; line-height: 1.6; color: var(--text2); }
+.perm-text strong { color: var(--text); font-weight: 500; display: block; margin-bottom: 2px; }
+.perm-allow {
+  margin-top: 8px; padding: 6px 14px; border-radius: 8px;
+  background: var(--accent); border: none; color: white;
+  font-size: 12px; font-family: 'Noto Sans JP', sans-serif; cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">📰</div>
+      <div>
+        <div class="logo-text">マイニュース</div>
+        <div class="logo-sub">Personal Feed</div>
+      </div>
+    </div>
+    <div class="notify-status" id="notify-status" style="display:none;">
+      <div class="notify-dot"></div>
+      <span id="notify-time-label">07:00 通知オン</span>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(this,'home')">ホーム</button>
+    <button class="tab" onclick="switchTab(this,'settings')">設定</button>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ホームタブ -->
+  <div id="tab-home">
+    <div id="perm-banner" class="perm-banner hidden">
+      <div class="perm-icon">🔔</div>
+      <div class="perm-text">
+        <strong>通知を許可してください</strong>
+        毎朝のニュース通知を受け取るには通知の許可が必要です
+        <br><button class="perm-allow" onclick="requestNotifPerm()">通知を許可する</button>
+      </div>
+    </div>
+
+    <div class="fetch-area">
+      <button class="fetch-btn" id="fetch-btn" onclick="fetchNews()">
+        <span>✨</span><span id="fetch-label">今日のニュースを取得する</span>
+      </button>
+    </div>
+
+    <div class="news-section" id="news-section">
+      <div class="empty">
+        <div class="empty-icon">🗞️</div>
+        <p>上のボタンをタップして<br>今日のニュースを取得しましょう</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定タブ -->
+  <div id="tab-settings" style="display:none;">
+    <div class="section">
+      <div class="section-label">興味のあるトピック</div>
+      <div class="topics-grid" id="topics-grid"></div>
+    </div>
+
+    <div class="notify-card">
+      <div class="notify-row">
+        <div class="notify-label">
+          毎朝の通知
+          <small>選んだトピックを毎朝お知らせ</small>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="notify-toggle" checked>
+          <div class="toggle-track" onclick="document.getElementById('notify-toggle').click()"></div>
+          <div class="toggle-thumb" id="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="time-picker">
+        <label>通知時刻</label>
+        <input type="time" id="notify-time" value="07:00" class="time-input">
+        <button class="save-btn" onclick="saveSettings()">保存</button>
+      </div>
+      <div class="saved-msg" id="saved-msg">✓ <span id="saved-text">設定を保存しました</span></div>
+    </div>
+  </div>
+
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-home" onclick="switchTab(document.querySelector('.tab'),  'home')">
+    <span class="nav-icon">🏠</span><span>ホーム</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="switchTab(document.querySelectorAll('.tab')[1], 'settings')">
+    <span class="nav-icon">⚙️</span><span>設定</span>
+  </button>
+</nav>
+
+<script>
+const TOPICS = [
+  { id:'tech',   label:'テクノロジー', emoji:'💻', tag:'tag-tech' },
+  { id:'biz',    label:'ビジネス',     emoji:'💼', tag:'tag-biz'  },
+  { id:'world',  label:'国際',         emoji:'🌍', tag:'tag-world'},
+  { id:'health', label:'健康',         emoji:'🩺', tag:'tag-health'},
+  { id:'sci',    label:'科学',         emoji:'🔬', tag:'tag-sci'  },
+  { id:'sports', label:'スポーツ',     emoji:'⚽', tag:'tag-sports'},
+  { id:'ent',    label:'エンタメ',     emoji:'🎬', tag:'tag-tech' },
+  { id:'env',    label:'環境',         emoji:'🌱', tag:'tag-world'},
+  { id:'pol',    label:'政治',         emoji:'🏛️', tag:'tag-biz'  },
+];
+
+let state = JSON.parse(localStorage.getItem('mynews') || JSON.stringify({
+  activeTopics: ['tech','world','sci'],
+  notifyOn: true,
+  notifyTime: '07:00'
+}));
+
+function save() { localStorage.setItem('mynews', JSON.stringify(state)); }
+
+// Build topic chips
+const grid = document.getElementById('topics-grid');
+TOPICS.forEach(t => {
+  const el = document.createElement('button');
+  el.className = 'topic-chip' + (state.activeTopics.includes(t.id) ? ' active' : '');
+  el.dataset.id = t.id;
+  el.innerHTML = `<span class="topic-emoji">${t.emoji}</span>${t.label}`;
+  el.onclick = () => {
+    const idx = state.activeTopics.indexOf(t.id);
+    idx >= 0 ? state.activeTopics.splice(idx,1) : state.activeTopics.push(t.id);
+    el.classList.toggle('active');
+    save();
+  };
+  grid.appendChild(el);
+});
+
+// Restore settings UI
+document.getElementById('notify-toggle').checked = state.notifyOn;
+document.getElementById('notify-time').value = state.notifyTime;
+updateNotifyStatus();
+
+function updateNotifyStatus() {
+  const el = document.getElementById('notify-status');
+  if (state.notifyOn) {
+    el.style.display = 'flex';
+    document.getElementById('notify-time-label').textContent = state.notifyTime + ' 通知オン';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function switchTab(btn, tab) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('tab-home').style.display = tab==='home' ? '' : 'none';
+  document.getElementById('tab-settings').style.display = tab==='settings' ? '' : 'none';
+  document.getElementById('nav-home').classList.toggle('active', tab==='home');
+  document.getElementById('nav-settings').classList.toggle('active', tab==='settings');
+}
+
+// ── Service Worker & Notifications ──
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js');
+    console.log('SW registered');
+    return reg;
+  } catch(e) { console.warn('SW failed', e); }
+}
+
+async function requestNotifPerm() {
+  const perm = await Notification.requestPermission();
+  document.getElementById('perm-banner').classList.add('hidden');
+  if (perm === 'granted') scheduleNotification();
+}
+
+function scheduleNotification() {
+  if (!('serviceWorker' in navigator) || !state.notifyOn) return;
+  navigator.serviceWorker.ready.then(reg => {
+    if (reg.active) {
+      const topics = state.activeTopics.map(id => TOPICS.find(t=>t.id===id)?.label).filter(Boolean);
+      reg.active.postMessage({ type:'SCHEDULE_NOTIFICATION', time: state.notifyTime, topics });
+    }
+  });
+}
+
+function checkNotifPerm() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    document.getElementById('perm-banner').classList.remove('hidden');
+  } else if (Notification.permission === 'granted') {
+    scheduleNotification();
+  }
+}
+
+async function saveSettings() {
+  state.notifyOn = document.getElementById('notify-toggle').checked;
+  state.notifyTime = document.getElementById('notify-time').value;
+  save();
+  updateNotifyStatus();
+  const msg = document.getElementById('saved-msg');
+  const text = document.getElementById('saved-text');
+  text.textContent = state.notifyOn
+    ? `毎朝 ${state.notifyTime} に通知します`
+    : '通知をオフにしました';
+  msg.style.display = 'flex';
+  setTimeout(() => msg.style.display='none', 3000);
+  if (state.notifyOn) {
+    if (Notification.permission === 'granted') scheduleNotification();
+    else if (Notification.permission === 'default') requestNotifPerm();
+  }
+}
+
+// ── News Fetch (mock) ──
+const MOCK_NEWS = {
+  tech: [
+    { title:'Anthropic、Claude 4の新機能を発表 — 長文理解が大幅向上', summary:'最大200万トークンのコンテキストウィンドウと改良されたコード生成能力を搭載。', time:'1時間前', source:'TechCrunch' },
+    { title:'Apple、M4チップ搭載の新型MacBook Air発売を予告', summary:'薄さ11mmを維持しながら前世代比40%の性能向上を実現予定。', time:'3時間前', source:'The Verge' },
+  ],
+  biz: [
+    { title:'日経平均が4万円台を回復 — 半導体株が牽引', summary:'米国の利下げ期待と円安進行により輸出関連銘柄が軒並み上昇。', time:'2時間前', source:'日経新聞' },
+    { title:'Amazonが物流センター増設 — 日本国内配送を翌日化', summary:'2026年度中に東京・大阪・福岡に新拠点を開設する計画を発表。', time:'5時間前', source:'Reuters' },
+  ],
+  world: [
+    { title:'G7サミット、AI規制の国際基準策定で合意', summary:'生成AIの透明性確保と誤情報対策を柱とする共同声明を採択。', time:'4時間前', source:'BBC' },
+    { title:'欧州熱波 — パリの気温が37度に達し過去最高を更新', summary:'気候変動の影響で5月としては観測史上最高気温を記録。', time:'6時間前', source:'AFP' },
+  ],
+  health: [
+    { title:'1日8000歩の歩行が認知症リスクを35%低下させる新研究', summary:'ハーバード大学の大規模調査で、中強度の有酸素運動との組み合わせが最も効果的と判明。', time:'2時間前', source:'Nature Medicine' },
+  ],
+  sci: [
+    { title:'NASA、火星に液体水の痕跡を発見 — 生命存在の可能性に注目', summary:'Perseveranceローバーが地表下の塩水層の証拠を検出。科学者らは慎重な楽観論を示す。', time:'8時間前', source:'NASA' },
+    { title:'核融合炉、商用稼働に向け出力記録を更新', summary:'英国のJET装置が前回比2倍のエネルギー出力を達成し2030年代の実用化が現実的に。', time:'10時間前', source:'Science' },
+  ],
+  sports: [
+    { title:'大谷翔平、今季18号本塁打 — 打率.312で首位打者争いに浮上', summary:'6回2失点の好投に加え決勝打も放つ二刀流の活躍でドジャースが逆転勝利。', time:'7時間前', source:'MLB.com' },
+  ],
+  ent: [
+    { title:'スタジオジブリ新作、カンヌ映画祭でスタンディングオベーション', summary:'宮崎駿監督の最新作が国際批評家賞を受賞。全世界同時公開が決定。', time:'12時間前', source:'Variety' },
+  ],
+  env: [
+    { title:'太陽光発電コスト、石炭火力を60%下回る水準に', summary:'IEAの最新報告書で再生可能エネルギーが全ての化石燃料より安価になったことを確認。', time:'5時間前', source:'IEA' },
+  ],
+  pol: [
+    { title:'参院選に向け与党が経済対策パッケージを発表', summary:'電気・ガス代の補助金延長と中小企業向け賃上げ支援が柱。総額6兆円規模。', time:'3時間前', source:'朝日新聞' },
+  ],
+};
+
+function fetchNews() {
+  const btn = document.getElementById('fetch-btn');
+  const label = document.getElementById('fetch-label');
+  const section = document.getElementById('news-section');
+  if (state.activeTopics.length === 0) {
+    alert('設定タブでトピックを選んでください');
+    return;
+  }
+  btn.classList.add('loading');
+  btn.innerHTML = '<div class="spinner"></div><span>取得中...</span>';
+  section.innerHTML = '';
+  setTimeout(() => {
+    const topicData = TOPICS.filter(t => state.activeTopics.includes(t.id));
+    let html = '';
+    let count = 0;
+    topicData.forEach(t => {
+      const items = MOCK_NEWS[t.id] || [];
+      items.forEach((item, i) => {
+        html += `
+        <div class="news-card" style="animation-delay:${count*0.06}s">
+          <div class="card-meta">
+            <span class="card-tag ${t.tag}">${t.emoji} ${t.label}</span>
+            <span class="card-time">${item.time}</span>
+          </div>
+          <div class="card-title">${item.title}</div>
+          <div class="card-summary">${item.summary}</div>
+          <div class="card-footer">
+            <span class="card-source">${item.source}</span>
+            <span class="card-read">続きを読む →</span>
+          </div>
+        </div>`;
+        count++;
+      });
+    });
+    section.innerHTML = html || '<div class="empty"><div class="empty-icon">😕</div><p>ニュースが見つかりませんでした</p></div>';
+    btn.classList.remove('loading');
+    btn.innerHTML = '<span>✨</span><span id="fetch-label">更新する</span>';
+  }, 1200);
+}
+
+// Init
+registerSW().then(() => checkNotifPerm());
+</script>
+</body>
+</html>
